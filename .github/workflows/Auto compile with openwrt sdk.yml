@@ -92,42 +92,54 @@ jobs:
           body_path: release.txt
 
   job_build_passwall:
-    name: Build passwall [${{ matrix.ver }}]
+    name: Build passwall APK [25.12.7]
     needs: job_check
     if: needs.job_check.outputs.has_update == 'true'
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - container_tag: x86-64-SNAPSHOT
-            ver: "25.12+"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Generate .config for Language Packs
+      - name: Install dependencies
         run: |
-          echo "CONFIG_ALL_NONSHARED=n" > .config
-          echo "CONFIG_ALL_KMODS=n" >> .config
-          echo "CONFIG_ALL=n" >> .config
-          echo "CONFIG_AUTOREMOVE=n" >> .config
-          echo "CONFIG_LUCI_LANG_zh_Hans=y" >> .config
-          echo "CONFIG_PACKAGE_luci-app-passwall=m" >> .config
-          echo "CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=m" >> .config
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential file gawk gettext git libncurses-dev libssl-dev python3-dev rsync swig unzip wget zstd
 
-      - name: Compile With OpenWrt SDK
-        uses: openwrt/gh-action-sdk@main
-        env:
-          ARCH: ${{ matrix.container_tag }}
-          PACKAGES: luci-app-passwall
+      - name: Download OpenWrt 25.12.7 SDK
+        run: |
+          B=https://downloads.openwrt.org/releases/25.12.7/targets/armsr/armv8
+          wget -q "$B/sha256sums"
+          SDK=$(grep -o 'openwrt-sdk-[^ ]*\.tar\.zst' sha256sums)
+          wget -q "$B/$SDK"
+          grep -E " \*?($SDK)$" sha256sums | sha256sum -c
+          mkdir sdk
+          tar --zstd -xf "$SDK" -C sdk --strip-components=1
+
+      - name: Compile PassWall APK
+        working-directory: sdk
+        run: |
+          ./scripts/feeds update base luci
+          mkdir -p package/luci-app-passwall
+          cp -a "$GITHUB_WORKSPACE/luci-app-passwall/." package/luci-app-passwall/
+          cat >> .config <<'CFG'
+          CONFIG_ALL_NONSHARED=n
+          CONFIG_ALL_KMODS=n
+          CONFIG_ALL=n
+          CONFIG_AUTOREMOVE=n
+          CONFIG_LUCI_LANG_zh_Hans=y
+          CONFIG_PACKAGE_luci-app-passwall=m
+          CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=m
+          CFG
+          sed -i 's/^ *//' .config
+          make defconfig
+          make package/luci-app-passwall/compile -j$(nproc) || make package/luci-app-passwall/compile -j1 V=s
 
       - name: Process Artifacts
         id: compile
         run: |
           mkdir -p ${{ github.workspace }}/upload
-          find bin/packages/ -type f -name "luci-app-passwall*.apk" -exec cp -v {} ${{ github.workspace }}/upload/ \;
-          find bin/packages/ -type f -name "luci-i18n-passwall-zh-cn*.apk" -exec cp -v {} ${{ github.workspace }}/upload/ \;
+          find sdk/bin/packages/ -type f -name "luci-app-passwall*.apk" -exec cp -v {} ${{ github.workspace }}/upload/ \;
+          find sdk/bin/packages/ -type f -name "luci-i18n-passwall-zh-cn*.apk" -exec cp -v {} ${{ github.workspace }}/upload/ \;
           ls -la ${{ github.workspace }}/upload/
           echo "status=success" >> $GITHUB_OUTPUT
 
