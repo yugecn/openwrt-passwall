@@ -337,10 +337,14 @@ run_singbox() {
 	local _ts_run_gid=""
 	local _ts_state_dir=""
 	if [ "$run_in_global" = "1" ] && [ "$(config_n_get @global_tailscale[0] enabled 0)" = "1" ]; then
-		_ts_run_gid="${DIRECT_GID:-9911}"
-		_ts_state_dir="$(config_n_get @global_tailscale[0] state_directory '/etc/passwall/tailscale')"
-		[ -z "$_ts_state_dir" ] && _ts_state_dir="/etc/passwall/tailscale"
-		mkdir -p "$_ts_state_dir" "/tmp/passwall-taildrop"
+		if "$SINGBOX_BIN" version 2>/dev/null | grep -q "with_tailscale"; then
+			_ts_run_gid="${DIRECT_GID:-9911}"
+			_ts_state_dir="$(config_n_get @global_tailscale[0] state_directory '/etc/passwall/tailscale')"
+			[ -z "$_ts_state_dir" ] && _ts_state_dir="/etc/passwall/tailscale"
+			mkdir -p "$_ts_state_dir" "/tmp/passwall-taildrop"
+		else
+			echolog "  - 注意：当前 sing-box 未包含 Tailscale 支持（需 >=1.15.0 且启用 with_tailscale），已跳过。"
+		fi
 	fi
 
 	local test_log_file=$log_file
@@ -350,13 +354,21 @@ run_singbox() {
 		$SINGBOX_BIN check -c "$config_file" > $test_log_file 2>&1; status=$?
 	}
 	if [ "${status}" = 0 ]; then
-		local _sb_memlimit=""
-		local _mem_kb=$(awk '/^MemTotal:/{print $2; exit}' /proc/meminfo 2>/dev/null)
-		if [ -n "$_mem_kb" ] && [ "$_mem_kb" -gt 0 ] 2>/dev/null; then
-			if [ "$_mem_kb" -le 262144 ]; then
-				[ "$NO_REC_PROCESS" = "1" ] && _sb_memlimit="48MiB" || _sb_memlimit="64MiB"
-			elif [ "$_mem_kb" -le 524288 ]; then
-				[ "$NO_REC_PROCESS" = "1" ] && _sb_memlimit="64MiB" || _sb_memlimit="112MiB"
+		local _sb_memlimit="${GOMEMLIMIT:-}"
+		if [ -z "$_sb_memlimit" ]; then
+			local _mem_kb=$(awk '/^MemTotal:/{print $2; exit}' /proc/meminfo 2>/dev/null)
+			if [ -n "$_mem_kb" ] && [ "$_mem_kb" -gt 0 ] 2>/dev/null; then
+				if [ "$_mem_kb" -le 262144 ]; then
+					[ "$NO_REC_PROCESS" = "1" ] && _sb_memlimit="48MiB" || _sb_memlimit="64MiB"
+				elif [ "$_mem_kb" -le 524288 ]; then
+					if [ "$NO_REC_PROCESS" = "1" ]; then
+						_sb_memlimit="48MiB"
+					elif [ "$(config_n_get @global[0] failover_enable 0)" = "1" ]; then
+						_sb_memlimit="64MiB"
+					else
+						_sb_memlimit="80MiB"
+					fi
+				fi
 			fi
 		fi
 		if [ -n "$_ts_run_gid" ]; then

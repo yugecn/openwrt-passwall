@@ -277,6 +277,12 @@ test_node_rtt() {
 			if [ "$(check_port_exists "$_tmp_port" tcp)" -gt 0 ]; then
 				flock -u 8 2>/dev/null
 				exec 8>&-
+			else
+				busybox pgrep -af "${TMP_PATH}/${test_flag}[._]" | awk '! /socks_auto_switch\.sh/{print $1}' | xargs -r kill -9 >/dev/null 2>&1
+				rm -f "$TMP_PATH/${test_flag}"*.*
+				trap - EXIT INT TERM
+				printf '0'
+				exit 1
 			fi
 			curlx="socks5h://127.0.0.1:${_tmp_port}"
 			/usr/bin/curl -skI -A 'Mozilla/5.0' -o /dev/null --connect-timeout "${connect_timeout}" --max-time $((connect_timeout + 2)) -x "$curlx" "${probe_url}" >/dev/null 2>&1 8>&-
