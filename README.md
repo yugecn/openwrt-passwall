@@ -174,6 +174,13 @@ make package/luci-app-passwall/compile V=s
 * 独立 APK 下载：[Releases](https://github.com/yugecn/openwrt-passwall/releases)
 * 联系 / 反馈：https://t.me/yugecn
 
+### 独立 APK 适用范围
+
+* **架构通用**：`LUCI_PKGARCH=all`（纯 Lua / Shell / 前端资源，约 965 KB），ARM64、MIPS、x86_64、ARMv7 等架构通用。
+* **系统要求**：仅适用于使用 `apk` 包管理器 + `firewall4`（`nftables`）的 **OpenWrt 25.12+**（含 snapshot）；使用 `opkg` 的 OpenWrt 24.10 及更早版本请使用 `.ipk`。
+* **依赖说明**：APK **不包含代理内核与第三方依赖**（不含 `sing-box`、`xray-core`、`chinadns-ng`、`tcping` 等），最适合**已内置/安装好 PassWall 及依赖的路由器原地升级**；全新官方固件需先补齐对应架构的依赖包。
+* **硬件建议**：**512MB+ 内存**推荐（可稳定运行智能优选双进程）；**256MB 内存**可用（建议关闭智能优选采用单进程并开启 `zram-swap`，本分支已按内存自动分档设置 `GOMEMLIMIT`）；**128MB 及以下内存**不推荐；加上内核与规则库建议预留 **32MB+ 存储空间**。
+
 ## 开源许可
 
 本项目基于 GNU General Public License v3.0 (GPL-3.0) 许可开源，详见仓库根目录 `LICENSE` 文件。
