@@ -181,6 +181,39 @@ make package/luci-app-passwall/compile V=s
 * **依赖说明**：APK **不包含代理内核与第三方依赖**（不含 `sing-box`、`xray-core`、`chinadns-ng`、`tcping` 等），最适合**已内置/安装好 PassWall 及依赖的路由器原地升级**；全新官方固件需先补齐对应架构的依赖包。
 * **硬件建议**：**512MB+ 内存**推荐（可稳定运行智能优选双进程）；**256MB 内存**可用（建议关闭智能优选采用单进程并开启 `zram-swap`，本分支已按内存自动分档设置 `GOMEMLIMIT`）；**128MB 及以下内存**不推荐；加上内核与规则库建议预留 **32MB+ 存储空间**。
 
+### 安装命令（OpenWrt 25.12+）
+
+1. **已安装 PassWall 的路由器原地升级**（如 MR7350 / CR660x）：
+
+```sh
+wget -O /tmp/luci-app-passwall.apk https://github.com/yugecn/openwrt-passwall/releases/download/26.12.13-416/luci-app-passwall-26.12.13-r416.apk
+apk add --allow-untrusted /tmp/luci-app-passwall.apk
+```
+
+2. **全新官方 25.12 固件（先添加 `passwall_packages` APK 源补齐依赖）**：
+
+依赖源来自 [moetayuko/openwrt-passwall-build](https://github.com/moetayuko/openwrt-passwall-build)（包含 `sing-box`、`chinadns-ng`、`tcping` 等官方源缺失的包）：
+
+```sh
+# 导入签名公钥
+wget -O /etc/apk/keys/openwrt-passwall-build.pem \
+  https://master.dl.sourceforge.net/project/openwrt-passwall-build/apk.pub
+
+# 添加 passwall_packages 软件源（OpenWrt 25.12 正式版）
+read release arch << EOF
+$(. /etc/openwrt_release ; echo ${DISTRIB_RELEASE%.*} $DISTRIB_ARCH)
+EOF
+echo "https://master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$release/$arch/passwall_packages/packages.adb" \
+  >> /etc/apk/repositories.d/customfeeds.list
+
+# 更新索引并安装本分支 APK（若提示 dnsmasq 冲突，先替换为 dnsmasq-full）
+apk update
+wget -O /tmp/luci-app-passwall.apk https://github.com/yugecn/openwrt-passwall/releases/download/26.12.13-416/luci-app-passwall-26.12.13-r416.apk
+apk add --allow-untrusted /tmp/luci-app-passwall.apk
+```
+
+> 若使用 **OpenWrt snapshot**，请将源地址中的 `releases/packages-$release/$arch` 替换为 `snapshots/packages/$arch`。升级新版本时替换上述下载链接中的版本号即可。
+
 ## 开源许可
 
 本项目基于 GNU General Public License v3.0 (GPL-3.0) 许可开源，详见仓库根目录 `LICENSE` 文件。
