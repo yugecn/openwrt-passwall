@@ -105,7 +105,7 @@ update_rtt_record() {
 			awk -F'|' -v nid="$node_id" '$1 != "" && $1 != nid { print $0 }' "$rtt_file" 2>/dev/null
 		fi
 		printf '%s|%s|%s|%s|%s\n' "$node_id" "${rtt_ms:-0}" "${stage:-http}" "$ts_str" "$now_ts"
-	} > "$tmp_f" 2>/dev/null && mv -f "$tmp_f" "$rtt_file" 2>/dev/null
+	} > "$tmp_f" 2>/dev/null && mv -f "$tmp_f" "$rtt_file" 2>/dev/null || rm -f "$tmp_f"
 }
 
 update_cooldown_record() {
@@ -118,8 +118,7 @@ update_cooldown_record() {
 	tmp_f="${cd_file}.tmp.$$"
 	if [ "$is_ok" = "1" ]; then
 		if [ -f "$cd_file" ]; then
-			awk -F'|' -v nid="$node_id" -v now="$now_ts" '$1 != "" && $1 != nid && ($3 + 0) > (now + 0) { print $0 }' "$cd_file" > "$tmp_f" 2>/dev/null
-			mv -f "$tmp_f" "$cd_file" 2>/dev/null
+			awk -F'|' -v nid="$node_id" -v now="$now_ts" '$1 != "" && $1 != nid && ($3 + 0) > (now + 0) { print $0 }' "$cd_file" > "$tmp_f" 2>/dev/null && mv -f "$tmp_f" "$cd_file" 2>/dev/null || rm -f "$tmp_f"
 		fi
 		return
 	fi
@@ -139,7 +138,7 @@ update_cooldown_record() {
 			awk -F'|' -v nid="$node_id" '$1 != "" && $1 != nid { print $0 }' "$cd_file" 2>/dev/null
 		fi
 		printf '%s|%d|%d\n' "$node_id" "$new_fails" "$cd_until"
-	} > "$tmp_f" 2>/dev/null && mv -f "$tmp_f" "$cd_file" 2>/dev/null
+	} > "$tmp_f" 2>/dev/null && mv -f "$tmp_f" "$cd_file" 2>/dev/null || rm -f "$tmp_f"
 }
 
 # Returns "<result>:<rtt_ms>" (result: 0=ok, 1=proxy_fail, 2=wan_down)

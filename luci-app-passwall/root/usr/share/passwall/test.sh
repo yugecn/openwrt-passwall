@@ -98,6 +98,7 @@ url_test_node() (
 					cp -f "${TMP_PATH2}/singbox_urltest_seed.db" "${TMP_PATH2}/singbox_${test_flag}.db" 2>/dev/null
 				fi
 			fi
+			trap 'busybox pgrep -af "${TMP_PATH}/${test_flag}[._]" | awk "! /test\\.sh/{print \$1}" | xargs -r kill -9 >/dev/null 2>&1; rm -f "$TMP_PATH/${test_flag}".* "$TMP_PATH/${test_flag}"_*.* "${TMP_PATH2}/singbox_${test_flag}.db"' EXIT INT TERM
 			NO_REC_PROCESS=1 /usr/share/${CONFIG}/app.sh run_socks flag="$test_flag" node="$node_id" bind=127.0.0.1 socks_port="$_tmp_port" config_file="${test_flag}.json" 8>&-
 			if [ -s "$TMP_PATH/direct_node_list" ]; then
 				awk '!seen[$0]++' "$TMP_PATH/direct_node_list" > "$TMP_PATH/direct_node_list.tmp" 2>/dev/null && mv -f "$TMP_PATH/direct_node_list.tmp" "$TMP_PATH/direct_node_list"
@@ -120,10 +121,16 @@ url_test_node() (
 				fi
 			done
 			# 监听就绪后释放启动锁，后续测试会通过端口占用检查避开当前端口。
-			# 尚未监听或启动失败时，持锁到本次测试清理结束。
+			# 尚未监听或启动失败时，直接清理并退出，避免对无效端口继续等待 curl 超时。
 			if [ "$(check_port_exists "$_tmp_port" tcp)" -gt 0 ]; then
 				flock -u 8
 				exec 8>&-
+			else
+				busybox pgrep -af "${TMP_PATH}/${test_flag}[._]" | awk '! /test\.sh/{print $1}' | xargs -r kill -9 >/dev/null 2>&1
+				rm -f "$TMP_PATH/${test_flag}".* "$TMP_PATH/${test_flag}"_*.* "${TMP_PATH2}/singbox_${test_flag}.db"
+				trap - EXIT INT TERM
+				printf '%s' "0"
+				return 1
 			fi
 		fi
 		probeUrl=$(get_probe_url)
@@ -136,6 +143,7 @@ url_test_node() (
 				cp -f "${TMP_PATH2}/singbox_${test_flag}.db" "${TMP_PATH2}/singbox_urltest_seed.db" 2>/dev/null
 			fi
 			rm -f "$TMP_PATH/${test_flag}".* "$TMP_PATH/${test_flag}"_*.* "${TMP_PATH2}/singbox_${test_flag}.db"
+			trap - EXIT INT TERM
 		fi
 	}
 	printf '%s' "$result"
