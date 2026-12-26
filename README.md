@@ -153,6 +153,27 @@ make package/luci-app-passwall/compile V=s
 * `luci-app-passwall/root/usr/share/passwall/`：运行时编排主脚本 `app.sh`、`nftables.sh`、`iptables.sh`、智能优选守护 `socks_auto_switch.sh`、进程崩溃守护 `monitor.sh`、订阅解析器 `subscribe.lua`（含 `clash_subconverter.lua`）与规则热更新器 `rule_update.lua`
 * `luci-app-passwall/po/zh_Hans/passwall.po`：自包含简体中文本地化词库
 
+## 本分支更新记录（yugecn/openwrt-passwall）
+
+基于上游 PassWall 维护，面向 **OpenWrt 25.12+**（`apk` + `nftables` + `sing-box`）与 256MB / 512MB 低内存路由器持续优化。
+
+* **2026-12-26（`26.12.13-r416`）**
+  * `init.d/passwall`：参考官方 `afa01c9b`，在订阅/规则更新期间若所有 PassWall 服务均已禁用，等待锁后直接执行 `stop` 退出，避免锁竞争卡住。
+  * `api.lua` / `controller/passwall.lua`：参考官方 `e149cd13`，新增 `exec_call_as_direct()`（`DIRECT_GID=9911`），统一直连调用并将节点 `ping`/`tcping` 测速改为绕过透明代理。
+  * `socks_auto_switch.sh`：修复 RTT/冷却状态文件写入时未校验 `awk` 返回值及异常未清理临时文件的问题。
+  * `test.sh`：增加 `EXIT INT TERM` 清理 `trap`，临时测速端口未就绪时立即清理并返回，避免继续等待 `curl` 超时。
+* **2026-12-25（`26.12.13-r415`）**
+  * CI 改为使用 OpenWrt 25.12.7 官方 SDK 单包快速编译并发布 `luci-app-passwall` `.apk`（按需手动触发）。
+  * `nftables.sh`：表已存在时补建缺失的基础链。
+  * `api.lua`：参考官方 `c6f8a8a3`，改为离线查询已安装 APK 版本（`apk --no-network`）。
+  * `app.sh`：针对 ≤256MB / ≤512MB 内存按单/双进程分档设置 `GOMEMLIMIT`（保留外部预设值），并仅在 `sing-box` 包含 `with_tailscale` 时启用 Tailscale 端点。
+  * `socks_auto_switch.sh`：探测端口 2.5s 未就绪时提前退出。
+  * `test.sh`：服务停止状态下执行节点 URL 测试时自动创建 `TMP_BIN_PATH`。
+  * 日志清理改为保留最近 500 行而非清空全部。
+
+* 独立 APK 下载：[Releases](https://github.com/yugecn/openwrt-passwall/releases)
+* 联系 / 反馈：https://t.me/yugecn
+
 ## 开源许可
 
 本项目基于 GNU General Public License v3.0 (GPL-3.0) 许可开源，详见仓库根目录 `LICENSE` 文件。
