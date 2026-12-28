@@ -157,6 +157,11 @@ make package/luci-app-passwall/compile V=s
 
 基于上游 PassWall 维护，面向 **OpenWrt 25.12+**（`apk` + `nftables` + `sing-box`）与 256MB / 512MB 低内存路由器持续优化。
 
+* **2026-12-28（`26.12.13-r417`）**
+  * `api.lua`：合入官方 `f9b0b76a`，拉取节点证书指纹改为直连（`exec_call_as_direct`）。
+  * `subscribe.lua`：合入官方 `7a5a2879`，改进同地址同端口订阅节点的匹配与保留逻辑。
+  * `server_app.lua` / `init.d/passwall_server`：合入官方 `eda2738f`、`9e20a2ea`，启动前清理残留服务端进程并用 `flock` 串行化服务端启停，防止重复进程。
+  * `controller/passwall.lua`：参考官方 `d853f6cf`，修正 ACL ChinaDNS-NG 日志读取对共享全局实例的判定。
 * **2026-12-26（`26.12.13-r416`）**
   * `init.d/passwall`：参考官方 `afa01c9b`，在订阅/规则更新期间若所有 PassWall 服务均已禁用，等待锁后直接执行 `stop` 退出，避免锁竞争卡住。
   * `api.lua` / `controller/passwall.lua`：参考官方 `e149cd13`，新增 `exec_call_as_direct()`（`DIRECT_GID=9911`），统一直连调用并将节点 `ping`/`tcping` 测速改为绕过透明代理。

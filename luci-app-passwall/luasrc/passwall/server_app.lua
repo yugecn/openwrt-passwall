@@ -54,8 +54,18 @@ local function remove_firewall_rules(defer_commit)
 	return false
 end
 
+local function stop_processes()
+	local self_pid = api.nixio.getpid()
+	for _, p in ipairs(api.get_running_cmdlines(CONFIG_PATH .. "/")) do
+		if p.pid and p.pid ~= self_pid then
+			pcall(api.nixio.kill, p.pid, 9)
+		end
+	end
+end
+
 local function start()
-	local enabled = tonumber(api.uci_get_s("@global[0]", "enable") or 0)
+	stop_processes()
+	local enabled = tonumber(api.uci_get_s("global", "enable") or api.uci_get_s("@global[0]", "enable") or 0)
 	if enabled == nil or enabled == 0 then
 		return
 	end
@@ -153,12 +163,7 @@ local function start()
 end
 
 local function stop()
-	local self_pid = api.nixio.getpid()
-	for _, p in ipairs(api.get_running_cmdlines(CONFIG_PATH .. "/")) do
-		if p.pid and p.pid ~= self_pid then
-			pcall(api.nixio.kill, p.pid, 9)
-		end
-	end
+	stop_processes()
 	remove_firewall_rules()
 	api.remove(CONFIG_PATH, LOG_APP_FILE)
 end

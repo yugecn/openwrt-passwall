@@ -507,10 +507,9 @@ function get_chinadns_log()
 	if not flag:match("^[%w_%-]+$") then return end
 	local path = api.TMP_PATH .. "/acl/" .. flag .. "/chinadns_ng.log"
 	if flag ~= "default" then
-		local global_node = uci_get("@global[0]", "node") or "nil"
-		local acl_node = uci_get(flag, "node") or "nil"
 		local use_global_config = uci_get(flag, "use_global_config") == "1"
-		if (use_global_config or acl_node == global_node) and uci_get("@global[0]", "enabled") == "1" then
+		local shared_default = use_global_config or (api.get_cache_var("ACL_" .. flag .. "_default") == "1")
+		if shared_default and uci_get("@global[0]", "enabled") == "1" then
 			path = api.TMP_PATH .. "/acl/default/chinadns_ng.log"
 			if uci_get("@global[0]", "log_chinadns_ng") ~= "1" then
 				http.prepare_content("text/html; charset=utf-8")
