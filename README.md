@@ -157,6 +157,8 @@ make package/luci-app-passwall/compile V=s
 
 基于上游 PassWall 维护，面向 **OpenWrt 25.12+**（`apk` + `nftables` + `sing-box`）与 256MB / 512MB 低内存路由器持续优化。
 
+* **2026-12-29（`26.12.13-r418`）**
+  * `nftables.sh`：合入官方 `1d248b92`，`gen_include()` 改为原子写入快照并校验 `nft -f` 恢复结果，防止防火墙重载期间规则文件损坏或静默失败。
 * **2026-12-28（`26.12.13-r417`）**
   * `api.lua`：合入官方 `f9b0b76a`，拉取节点证书指纹改为直连（`exec_call_as_direct`）。
   * `subscribe.lua`：合入官方 `7a5a2879`，改进同地址同端口订阅节点的匹配与保留逻辑。
