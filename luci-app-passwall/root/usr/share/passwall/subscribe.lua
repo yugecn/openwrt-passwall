@@ -993,7 +993,7 @@ local function processData(szType, content, add_mode, group, sub_cfg)
 			info = info:sub(1, find_index - 1)
 		end
 
-		local hostInfo = split(base64Decode(UrlDecode(info)), "@")
+		local hostInfo = split(base64Decode(UrlDecode(info:gsub("%+", "%%2B"))), "@")
 		if hostInfo and #hostInfo > 0 then
 			local host_port = hostInfo[#hostInfo]
 			-- SIP002 要求显式端口，不设置缺省值。
